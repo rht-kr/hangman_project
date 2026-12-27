@@ -1,34 +1,125 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hangman Game</title>
-    <link rel="stylesheet" href="style.css">
-    
-</head>
-<body>
-    <div class="game-modal">
-        <div class="content">
-            <img src="#" alt="gif">
-            <h4>Game Over!</h4>
-            <p>The correct word was: <b>rainbow</b></p>
-            <button class="play-again">Play Again</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hangman Arena 3D</title>
+    <link rel="stylesheet" href="style.css?v=2" />
+  </head>
+  <body>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand__dot" aria-hidden="true"></span>
+          <span>Hangman <strong>3D</strong></span>
         </div>
+
+        <div class="topbar__controls">
+          <div class="diff-group" role="group" aria-label="Difficulty">
+            <button type="button" class="diff-btn is-active" data-diff="all">All</button>
+            <button type="button" class="diff-btn" data-diff="easy">Easy</button>
+            <button type="button" class="diff-btn" data-diff="medium">Med</button>
+            <button type="button" class="diff-btn" data-diff="hard">Hard</button>
+          </div>
+          <button type="button" class="chip-btn" id="sound-btn" aria-pressed="false" title="Toggle sound effects">
+            🔇 Sound
+          </button>
+        </div>
+      </header>
+
+      <section class="stats-bar" aria-label="Game statistics">
+        <div class="stat-pill">
+          <span>Score</span>
+          <strong id="stat-score">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span>Streak</span>
+          <strong id="stat-streak">0 🔥</strong>
+        </div>
+        <div class="stat-pill">
+          <span>Best</span>
+          <strong id="stat-best">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span>Record</span>
+          <strong id="stat-record">0W / 0L</strong>
+        </div>
+      </section>
+
+      <section class="stage">
+        <div class="game-card" id="game-card">
+          <div class="card-glare" aria-hidden="true"></div>
+
+          <div class="hangman-box">
+            <svg class="hangman-svg" viewBox="0 0 240 260" aria-label="Hangman figure" role="img">
+              <defs>
+                <linearGradient id="gallowsGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#818cf8" />
+                </linearGradient>
+                <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f472b6" />
+                  <stop offset="100%" stop-color="#fb7185" />
+                </linearGradient>
+              </defs>
+              <!-- Gallows -->
+              <line x1="25" y1="240" x2="145" y2="240" class="gallows" />
+              <line x1="65" y1="240" x2="65" y2="26" class="gallows" />
+              <line x1="65" y1="26" x2="170" y2="26" class="gallows" />
+              <line x1="65" y1="68" x2="108" y2="26" class="gallows" />
+              <line x1="170" y1="26" x2="170" y2="58" class="gallows rope" />
+
+              <!-- Figure parts (0..5) -->
+              <g class="figure-part" data-part="1">
+                <circle cx="170" cy="80" r="22" class="body-line head" />
+                <circle cx="163" cy="76" r="2.2" class="eye" />
+                <circle cx="177" cy="76" r="2.2" class="eye" />
+                <path d="M162 88 Q170 83 178 88" class="mouth" />
+              </g>
+              <line x1="170" y1="102" x2="170" y2="164" class="body-line figure-part" data-part="2" />
+              <line x1="170" y1="118" x2="140" y2="148" class="body-line figure-part" data-part="3" />
+              <line x1="170" y1="118" x2="200" y2="148" class="body-line figure-part" data-part="4" />
+              <line x1="170" y1="164" x2="144" y2="206" class="body-line figure-part" data-part="5" />
+              <line x1="170" y1="164" x2="196" y2="206" class="body-line figure-part" data-part="6" />
+            </svg>
+
+            <div class="lives-row" id="lives-row" aria-label="Lives remaining"></div>
+            <div class="guesses-text">Wrong guesses: <strong id="wrong-count">0 / 6</strong></div>
+          </div>
+
+          <div class="game-box">
+            <div class="hint-card">
+              <span class="hint-card__label">HINT</span>
+              <p id="hint-text">Loading word...</p>
+            </div>
+
+            <ul class="word-display" id="word-display" aria-live="polite"></ul>
+
+            <div class="actions-row">
+              <button type="button" class="action-btn" id="reveal-btn">💡 Reveal 1 Letter</button>
+              <button type="button" class="action-btn" id="new-word-btn">↻ New Word</button>
+            </div>
+
+            <div class="keyboard" id="keyboard" role="group" aria-label="On-screen keyboard"></div>
+            <p class="kbd-tip">Tip: You can also type A–Z on your keyboard.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="game-modal" id="game-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-emoji" id="modal-emoji">🏆</div>
+        <h2 id="modal-title">Victory!</h2>
+        <p id="modal-message"></p>
+        <div class="modal-stats" id="modal-stats"></div>
+        <button type="button" class="play-again" id="play-again-btn">Play Again (Enter)</button>
+      </div>
     </div>
-    <div class="container">
-        <div class="hangman-box">
-            <img src="#" draggable="false" alt="hangman-img">
-            <h1>Hangman Game</h1>
-        </div>
-        <div class="game-box">
-            <ul class="word-display"></ul>
-            <h4 class="hint-text">Hint: <b></b></h4>
-            <h4 class="guesses-text">Incorrect guesses: <b></b></h4>
-            <div class="keyboard"></div>
-        </div>
-    </div>
-    <script src="word-list.js"></script>
-    <script src="script.js"></script>
-</body>
+
+    <script src="word-list.js?v=2"></script>
+    <script src="script.js?v=2"></script>
+  </body>
 </html>
